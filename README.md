@@ -20,7 +20,7 @@ en [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) (`CD_Players/LG/LG.i
 `LG_DKS-6100Q.ir`, barras de sonido) y [irdb](https://github.com/probonopd/irdb) (`LG/*/44,44.csv`).
 
 - **PLAY/PAUSE (0x04) y siguiente (0x07):** las fuentes no coinciden. Si salen cruzados, corrígelos en *Ajustes*.
-- **AUTO DJ:** sin código conocido. Búscalo en *Ajustes* → Probar → Guardar.
+- **AUTO DJ:** 0x8E por defecto; en *Ajustes* se elige entre 0x8E, 0x9E, 0x5E y 0x4E. Ojo: 0x4E es el mismo código que REPEAT en esta app, y 0x5E figura como DIMMER en otro equipo LG.
 - El perfil alternativo mezcla códigos de varios equipos y no incluye REC.
 
 ## Firma

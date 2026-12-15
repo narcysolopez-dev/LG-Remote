@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -35,9 +37,14 @@ fun SettingsDialog(
     status: String,
     onDismiss: () -> Unit,
 ) {
-    var key by remember { mutableStateOf(RemoteKey.AUTO_DJ) }
+    var key by remember { mutableStateOf(RemoteKey.POWER) }
+    // Cambia al guardar, para que el selector y el buscador muestren el mismo valor.
+    var revision by remember { mutableIntStateOf(0) }
+    val autoDj = remember(profile, revision) { store.command(profile, RemoteKey.AUTO_DJ) }
     var menuOpen by remember { mutableStateOf(false) }
-    var command by remember(key, profile) { mutableIntStateOf(store.command(profile, key) ?: 0) }
+    var command by remember(key, profile, revision) {
+        mutableIntStateOf(store.command(profile, key) ?: 0)
+    }
     var note by remember(key, profile) { mutableStateOf("") }
 
     fun step(delta: Int) {
@@ -61,6 +68,34 @@ fun SettingsDialog(
                         Text(it.label)
                     }
                 }
+
+                Text("Código IR de AUTO DJ")
+                Text("Prueba cada uno y marca el que funcione.", fontSize = 12.sp)
+                AUTO_DJ_VARIANTS.forEach { variant ->
+                    Column {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = variant == autoDj,
+                                    role = Role.RadioButton,
+                                    onClick = {
+                                        store.save(profile, RemoteKey.AUTO_DJ, variant)
+                                        revision++
+                                    },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = variant == autoDj, onClick = null)
+                            Text("  0x%02X".format(variant))
+                        }
+                        OutlinedButton(
+                            onClick = { onTest(RemoteKey.AUTO_DJ, variant) },
+                            Modifier.fillMaxWidth(),
+                        ) { Text("Probar AUTO DJ ahora") }
+                    }
+                }
+                Text(status, fontSize = 12.sp)
 
                 Text("Buscar el código de un botón")
                 OutlinedButton(onClick = { menuOpen = true }, Modifier.fillMaxWidth()) {
@@ -94,11 +129,12 @@ fun SettingsDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(onClick = {
                         store.save(profile, key, command)
+                        revision++
                         note = "Guardado"
                     }) { Text("Guardar") }
                     TextButton(onClick = {
                         store.reset(profile, key)
-                        command = store.command(profile, key) ?: 0
+                        revision++
                         note = "Restaurado"
                     }) { Text("Restaurar") }
                 }

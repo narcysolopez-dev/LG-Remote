@@ -18,7 +18,10 @@ enum class IrProfile(
 }
 
 /** Estado de cada código según las fuentes consultadas (ver README). */
-enum class Confidence { LISTED, DOUBTFUL, UNKNOWN }
+enum class Confidence { LISTED, DOUBTFUL }
+
+/** Bytes de comando de AUTO DJ según el modelo de minicomponente; el primero es el predeterminado. */
+val AUTO_DJ_VARIANTS = listOf(0x8E, 0x9E, 0x5E, 0x4E)
 
 enum class RemoteKey(
     val label: String,
@@ -48,7 +51,7 @@ enum class RemoteKey(
     VOLUME_UP("VOL +", 0x17, 0x17, repeats = true),
     VOLUME_DOWN("VOL −", 0x16, 0x16, repeats = true),
 
-    AUTO_DJ("AUTO DJ", null, null, Confidence.UNKNOWN),
+    AUTO_DJ("AUTO DJ", 0x8E, 0x8E, Confidence.DOUBTFUL),
     REC("REC", 0x15, null);
 
     fun defaultCommand(profile: IrProfile): Int? =

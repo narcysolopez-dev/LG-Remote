@@ -64,13 +64,13 @@ jobs:
         run: |
           APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
-          cp app/build/outputs/apk/release/app-release.apk "LG-Remote-1.0-build${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "LG-Remote-1.1-build${{ github.run_number }}.apk"
 
       - name: Publicar en GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0-build.${{ github.run_number }}" LG-Remote-*.apk \
+          gh release create "v1.1-build.${{ github.run_number }}" LG-Remote-*.apk \
             --target "${{ github.sha }}" \
-            --title "LG Remote 1.0 (build ${{ github.run_number }})" \
+            --title "LG Remote 1.1 (build ${{ github.run_number }})" \
             --notes "$SIGNING_NOTE Commit ${{ github.sha }}."

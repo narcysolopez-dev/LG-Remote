@@ -15,7 +15,9 @@ class CodeStore(context: Context) {
 
     fun command(profile: IrProfile, key: RemoteKey): Int? {
         val saved = prefs.getInt(id(profile, key), -1)
-        return if (saved >= 0) saved else key.defaultCommand(profile)
+        // La versión 1.0 permitía guardar 0x00 como AUTO DJ, que no hace nada.
+        val placeholder = key == RemoteKey.AUTO_DJ && saved == 0
+        return if (saved >= 0 && !placeholder) saved else key.defaultCommand(profile)
     }
 
     fun save(profile: IrProfile, key: RemoteKey, command: Int) =
