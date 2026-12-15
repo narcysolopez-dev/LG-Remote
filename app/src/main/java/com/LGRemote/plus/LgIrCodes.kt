@@ -48,7 +48,7 @@ enum class RemoteKey(
     VOLUME_UP("VOL +", 0x17, 0x17, repeats = true),
     VOLUME_DOWN("VOL −", 0x16, 0x16, repeats = true),
 
-    AUTO_DJ("AUTO DJ", 0x8E, 0x8E, Confidence.DOUBTFUL),
+    AUTO_DJ("AUTO DJ", 0x3F, 0x3F),
     REC("REC", 0x15, null);
 
     fun defaultCommand(profile: IrProfile): Int? =

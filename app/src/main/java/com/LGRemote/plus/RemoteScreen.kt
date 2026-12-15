@@ -79,16 +79,17 @@ fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
     var sentCount by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
 
-    // Envía una trama completa. Devuelve false si no hay código o no se pudo emitir.
-    suspend fun transmit(label: String, command: Int): Boolean {
-        val ok = withContext(irDispatcher) { transmitter.send(profile, command) }
+    // Envía una trama completa. AUTO DJ siempre usa la dirección 0x10.
+    suspend fun transmit(key: RemoteKey, command: Int) {
+        val label = key.label
+        val target = if (key == RemoteKey.AUTO_DJ) IrProfile.HIFI else profile
+        val ok = withContext(irDispatcher) { transmitter.send(target, command) }
         if (ok) {
             sentCount++
             status = "Enviado: $label (0x%02X)".format(command)
         } else {
             status = "No se pudo emitir la señal IR"
         }
-        return ok
     }
 
     fun press(key: RemoteKey) {
@@ -99,7 +100,7 @@ fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
             showSettings = true
             return
         }
-        scope.launch { transmit(key.label, command) }
+        scope.launch { transmit(key, command) }
     }
 
     suspend fun hold(key: RemoteKey) {
@@ -207,10 +208,9 @@ fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
                 profile = it
                 store.profile = it
             },
-            onScan = { command -> transmit(RemoteKey.AUTO_DJ.label, command) },
             onTest = { key, command ->
                 vibrate(context)
-                scope.launch { transmit(key.label, command) }
+                scope.launch { transmit(key, command) }
             },
             status = status,
             onDismiss = { showSettings = false },
