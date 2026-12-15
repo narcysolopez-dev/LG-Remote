@@ -1,5 +1,11 @@
 package com.LGRemote.plus
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.geometry.Offset
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -72,14 +78,15 @@ fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
     var profile by remember { mutableStateOf(store.profile) }
     var status by remember { mutableStateOf("Apunta el teléfono al equipo") }
     var sentCount by remember { mutableIntStateOf(0) }
+    var showNumbers by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
 
     // Envía una trama completa. Devuelve false si no hay código o no se pudo emitir.
-    suspend fun transmit(label: String, command: Int): Boolean {
+    suspend fun transmit(label: String, command: Int, numeric: Boolean = false): Boolean {
         val ok = withContext(irDispatcher) { transmitter.send(profile, command) }
         if (ok) {
             sentCount++
-            status = "Enviado: $label (0x%02X)".format(command)
+            status = if (numeric) "Enviado: $label" else "Enviado: $label (0x%02X)".format(command)
         } else {
             status = "No se pudo emitir la señal IR"
         }
@@ -166,7 +173,34 @@ fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
                 button(RemoteKey.VOLUME_DOWN, Modifier.fillMaxWidth(), null, "VOL −", ButtonSurface)
             }
         }
+        val shape = RoundedCornerShape(18.dp)
+        Row(
+            Modifier.fillMaxWidth().height(68.dp).clip(shape).background(ButtonSurface)
+                .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
+                .clickable {
+                    vibrate(context)
+                    showNumbers = true
+                },
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(Modifier.size(22.dp)) {
+                for (row in 0..3) for (col in -1..1) {
+                    if (row < 3 || col == 0) {
+                        drawCircle(Color.White, 1.7.dp.toPx(),
+                            center + Offset(col * 5.5.dp.toPx(), (row - 1.5f) * 5.5.dp.toPx()))
+                    }
+                }
+            }
+            Text("0-9", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
         Spacer(Modifier.height(4.dp))
+    }
+
+    if (showNumbers) {
+        NumberSheet(onDismiss = { showNumbers = false }) { label, command ->
+            scope.launch { transmit(label, command, numeric = true) }
+        }
     }
 
     if (showSettings) {
@@ -290,5 +324,81 @@ private fun vibrate(context: Context) {
     } else {
         @Suppress("DEPRECATION")
         vibrator.vibrate(30)
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun NumberSheet(onDismiss: () -> Unit, send: (String, Int) -> Unit) {
+    val context = LocalContext.current
+    var digits by remember { mutableStateOf("") }
+    var confirmed by remember { mutableStateOf(false) }
+
+    fun confirm(command: Int) {
+        vibrate(context)
+        send(if (digits.isEmpty()) "ENTER" else "$digits (ENTER)", command)
+        confirmed = true
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Background,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(digits.takeLast(10).ifEmpty { "—" }, color = TextPrimary, fontSize = 36.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text("Ir a pista (USB/CD) o emisora memorizada", color = TextMuted,
+                fontSize = 13.sp, textAlign = TextAlign.Center)
+            for (row in listOf("123", "456", "789", "B0E")) {
+                ButtonRow {
+                    for (key in row) {
+                        val label = when (key) {
+                            'B' -> "BORRAR"
+                            'E' -> "ENTER"
+                            else -> key.toString()
+                        }
+                        val tap: () -> Unit = {
+                            when (key) {
+                                'E' -> confirm(0x44)
+                                'B' -> {
+                                    vibrate(context)
+                                    digits = digits.dropLast(1)
+                                    confirmed = false
+                                }
+                                else -> {
+                                    vibrate(context)
+                                    digits = if (confirmed) label else digits + label
+                                    confirmed = false
+                                    send(digits, 0x10 + key.digitToInt())
+                                }
+                            }
+                        }
+                        val action = if (key == 'E') {
+                            Modifier.combinedClickable(
+                                onClick = tap,
+                                onLongClickLabel = "Confirmar con código alternativo",
+                                onLongClick = { confirm(0x28) },
+                            )
+                        } else Modifier.clickable(onClick = tap)
+                        Box(
+                            cell().height(68.dp).clip(RoundedCornerShape(18.dp))
+                                .background(if (key == 'E') Color(0xFF971FFD) else ButtonSurface)
+                                .then(action),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, color = Color.White, fontWeight = FontWeight.SemiBold,
+                                fontSize = if (key.isDigit()) 22.sp else 12.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
