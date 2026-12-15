@@ -20,9 +20,6 @@ enum class IrProfile(
 /** Estado de cada código según las fuentes consultadas (ver README). */
 enum class Confidence { LISTED, DOUBTFUL }
 
-/** Bytes de comando de AUTO DJ según el modelo de minicomponente; el primero es el predeterminado. */
-val AUTO_DJ_VARIANTS = listOf(0x8E, 0x9E, 0x5E, 0x4E)
-
 enum class RemoteKey(
     val label: String,
     private val hifi: Int?,
