@@ -1,6 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 6 y 7: sin iconos adaptativos. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/ic_launcher_background" />
-    <item android:drawable="@drawable/ic_launcher_foreground" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="1228" android:viewportHeight="1228">
+    <path android:fillColor="@color/ic_launcher_background" android:pathData="M0,614a614,614 0,1 1,1228,0a614,614 0,1 1,-1228,0Z" />
+    <group android:translateX="-154" android:translateY="-154">
+        <path android:strokeColor="#A315FF" android:strokeWidth="40" android:strokeLineCap="round"
+            android:pathData="M614,381 C701,298 835,298 922,381 M686,460 C732,413 804,413 850,460" />
+        <path android:fillColor="#0F0E14"
+            android:pathData="M624,659 A144,144 0,0 1,912,659 V1094 A144,144 0,0 1,624,1094 Z" />
+        <path android:fillColor="#ED0117" android:pathData="M732,605a36,36 0,1 1,72,0a36,36 0,1 1,-72,0Z" />
+        <path android:strokeColor="#A310FF" android:strokeWidth="30" android:strokeLineCap="round"
+            android:pathData="M684,699 h21 M757.5,699 h21 M831,699 h21 M684,1096 h21 M831,1096 h21" />
+        <path android:strokeColor="#A310FF" android:strokeWidth="34" android:pathData="M706,826a62,62 0,1 1,124,0a62,62 0,1 1,-124,0Z" />
+        <path android:fillColor="#A310FF" android:pathData="M743,826a25,25 0,1 1,50,0a25,25 0,1 1,-50,0Z" />
+        <path android:fillColor="#A114FF"
+            android:pathData="M669,939 h45 v45 h-45 Z M745.5,939 h45 v45 h-45 Z M822,939 h45 v45 h-45 Z
+                M669,1004 h45 v45 h-45 Z M745.5,1004 h45 v45 h-45 Z M822,1004 h45 v45 h-45 Z" />
+    </group>
+</vector>

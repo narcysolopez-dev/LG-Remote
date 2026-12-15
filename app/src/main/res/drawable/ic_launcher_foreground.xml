@@ -1,21 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Ondas infrarrojas -->
-    <path
-        android:pathData="M46,38 Q54,31 62,38 M39,30 Q54,17 69,30"
-        android:strokeColor="#971FFD"
-        android:strokeWidth="4"
-        android:strokeLineCap="round" />
-    <!-- Cuerpo del control -->
-    <path
-        android:fillColor="#F2F0F7"
-        android:pathData="M48,43h12a7,7 0,0 1,7 7v30a7,7 0,0 1,-7 7h-12a7,7 0,0 1,-7 -7v-30a7,7 0,0 1,7 -7z" />
-    <!-- Botones -->
-    <path android:fillColor="#E5294E" android:pathData="M54,48a4,4 0,1 1,0 8a4,4 0,1 1,0 -8z" />
-    <path
-        android:fillColor="#971FFD"
-        android:pathData="M47,62h5v5h-5z M56,62h5v5h-5z M47,71h5v5h-5z M56,71h5v5h-5z" />
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1842" android:viewportHeight="1842">
+    <group android:translateX="153" android:translateY="153">
+        <path android:strokeColor="#A315FF" android:strokeWidth="40" android:strokeLineCap="round"
+            android:pathData="M614,381 C701,298 835,298 922,381 M686,460 C732,413 804,413 850,460" />
+        <path android:fillColor="#0F0E14"
+            android:pathData="M624,659 A144,144 0,0 1,912,659 V1094 A144,144 0,0 1,624,1094 Z" />
+        <path android:fillColor="#ED0117" android:pathData="M732,605a36,36 0,1 1,72,0a36,36 0,1 1,-72,0Z" />
+        <path android:strokeColor="#A310FF" android:strokeWidth="30" android:strokeLineCap="round"
+            android:pathData="M684,699 h21 M757.5,699 h21 M831,699 h21 M684,1096 h21 M831,1096 h21" />
+        <path android:strokeColor="#A310FF" android:strokeWidth="34" android:pathData="M706,826a62,62 0,1 1,124,0a62,62 0,1 1,-124,0Z" />
+        <path android:fillColor="#A310FF" android:pathData="M743,826a25,25 0,1 1,50,0a25,25 0,1 1,-50,0Z" />
+        <path android:fillColor="#A114FF"
+            android:pathData="M669,939 h45 v45 h-45 Z M745.5,939 h45 v45 h-45 Z M822,939 h45 v45 h-45 Z
+                M669,1004 h45 v45 h-45 Z M745.5,1004 h45 v45 h-45 Z M822,1004 h45 v45 h-45 Z" />
+    </group>
 </vector>
