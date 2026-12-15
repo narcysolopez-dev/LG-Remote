@@ -10,7 +10,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
+import android.os.SystemClock
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,14 +60,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Un solo hilo para que las tramas nunca se solapen. */
 private val irDispatcher = Dispatchers.IO.limitedParallelism(1)
-private const val HOLD_DELAY_MS = 400L
+private const val HOLD_DELAY_MS = 240L
 
 @Composable
 fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
@@ -97,17 +102,42 @@ fun RemoteScreen(transmitter: LgIrTransmitter, store: CodeStore) {
         scope.launch { transmit(key.label, command) }
     }
 
-    suspend fun hold() {
+    suspend fun hold(key: RemoteKey) {
+        val interval = when (key) {
+            RemoteKey.VOLUME_UP, RemoteKey.VOLUME_DOWN -> 110L
+            RemoteKey.PREVIOUS, RemoteKey.NEXT -> 180L
+            else -> return
+        }
+        val activeProfile = profile
+        val command = store.command(activeProfile, key) ?: return
+        val label = key.label.substringAfter(" / ")
+        val continuous = "Enviado: $label (Continuo)"
         delay(HOLD_DELAY_MS)
-        while (true) {
-            if (withContext(irDispatcher) { transmitter.sendRepeat(profile) }) sentCount++
-            delay(LgIrEncoder.FRAME_PERIOD_MS - 12) // la trama corta dura ~12 ms
+        try {
+            while (kotlinx.coroutines.currentCoroutineContext().isActive) {
+                val started = SystemClock.elapsedRealtime()
+                // Cada trama completa identifica la tecla, incluso en saltos de pista.
+                val ok = withContext(irDispatcher) {
+                    ensureActive()
+                    transmitter.send(activeProfile, command)
+                }
+                if (ok) {
+                    sentCount++
+                    status = continuous
+                } else {
+                    status = "No se pudo emitir la señal IR"
+                }
+                // Contar el tiempo ocupado por ConsumerIrManager dentro del intervalo.
+                delay((interval - (SystemClock.elapsedRealtime() - started)).coerceAtLeast(1L))
+            }
+        } finally {
+            if (status == continuous) status = "Enviado: $label (0x%02X)".format(command)
         }
     }
 
     val button: @Composable (RemoteKey, Modifier, Int?, String, Color) -> Unit =
         { key, modifier, icon, text, color ->
-            RemoteButton(key, modifier, icon, text, color, onPress = { press(key) }, onHold = { hold() })
+            RemoteButton(key, modifier, icon, text, color, onPress = { press(key) }, onHold = { hold(key) })
         }
 
     Column(
@@ -224,6 +254,42 @@ private fun ButtonRow(content: @Composable RowScope.() -> Unit) {
 
 private fun RowScope.cell(): Modifier = Modifier.weight(1f)
 
+private fun Modifier.continuousPress(
+    key: RemoteKey,
+    setPressed: (Boolean) -> Unit,
+    press: () -> Unit,
+    hold: suspend () -> Unit,
+): Modifier = pointerInput(key) {
+    coroutineScope {
+        val gestureScope = this
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            down.consume()
+            setPressed(true)
+            press()
+            val repetition = gestureScope.launch { hold() }
+            try {
+                // Seguir solo el dedo inicial y respetar la cancelación del scroll.
+                while (true) {
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    val p = change.position
+                    if (change.isConsumed || p.x < 0f || p.y < 0f ||
+                        p.x >= size.width || p.y >= size.height) break
+                    if (!change.pressed) {
+                        change.consume()
+                        break
+                    }
+                    val finalEvent = awaitPointerEvent(PointerEventPass.Final)
+                    if (finalEvent.changes.any { it.id == down.id && it.isConsumed }) break
+                }
+            } finally {
+                repetition.cancel()
+                setPressed(false)
+            }
+        }
+    }
+}
+
 @Composable
 private fun RemoteButton(
     key: RemoteKey,
@@ -240,31 +306,24 @@ private fun RemoteButton(
     val currentPress by rememberUpdatedState(onPress)
     val currentHold by rememberUpdatedState(onHold)
 
-    // Los botones repetibles disparan al presionar y siguen hasta soltar.
-    if (key.repeats) {
-        LaunchedEffect(interaction) {
-            interaction.interactions.filterIsInstance<PressInteraction>().collectLatest {
-                if (it is PressInteraction.Press) {
-                    currentPress()
-                    currentHold()
-                }
-            }
-        }
+    var held by remember(key) { mutableStateOf(false) }
+    val touch = if (key.repeats) {
+        Modifier.continuousPress(key, { held = it }, { currentPress() }, { currentHold() })
+    } else {
+        Modifier.clickable(interactionSource = interaction, indication = null) { currentPress() }
     }
 
     Box(
         modifier = modifier
             .height(height)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (pressed) Accent.copy(alpha = 0.6f) else color)
+            .background(if (held || pressed) Accent.copy(alpha = 0.6f) else color)
             .semantics {
                 contentDescription = key.label
                 // TalkBack no genera eventos de presión: enviar un pulso.
                 if (key.repeats) onClick { currentPress(); true }
             }
-            .clickable(interactionSource = interaction, indication = null) {
-                if (!key.repeats) currentPress()
-            },
+            .then(touch),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
